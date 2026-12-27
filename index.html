@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DXF shape maker</title>
+<meta name="claude:search" content="A laser-cutting DXF generator for simple parametric parts: spur gears, elliptical gears, plates with hole patterns, plus shapes and discs. Pick a shape, set sizes with sliders or numbers, see a live dimensioned preview and download an R12 DXF. Includes kerf compensation, copies on a sheet and a form to request new shapes. Similar to an online gear generator or CAD part template tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e6f2ea);--mut:light-dark(#5a6068,#93ab9d);--line:light-dark(#dde4e0,#1d3226);--g:#00a862;--gd:light-dark(#008a50,#2fd08a);--mist:light-dark(#eafaf2,#0c2418);--card:light-dark(#f5f7f6,#0b1c13);--warn:light-dark(#a84000,#ff9d61)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--g);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:22px;padding-bottom:18px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;font-size:16px;opacity:.92}
+header .by{font-size:14px;opacity:.9}
+</style>
+<header><div class="wrap"><div><h1>DXF shape maker</h1><p>Pick a shape, set the sizes, download a laser-ready DXF.</p></div><div class="by">iMake · Hyderabad</div></div></header>
+
+<style>
+nav.shapes{border-bottom:1px solid var(--line);background:var(--bg)}
+nav.shapes .scroll{display:flex;gap:8px;padding:12px 0}
+nav.shapes button{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:15px;white-space:nowrap}
+nav.shapes button svg{width:34px;height:34px;flex:none}
+nav.shapes button[aria-pressed=true]{border-color:var(--g);background:var(--mist);box-shadow:inset 0 0 0 1px var(--g)}
+nav.shapes button.req{border-style:dashed}
+</style>
+<nav class="shapes" aria-label="Shapes"><div class="wrap"><div class="scroll" id="chips"></div></div></nav>
+
+<style>
+main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:32px;align-items:start}
+@media(max-width:860px){main.wrap{grid-template-columns:minmax(0,1fr)}#stage{order:-1}}
+aside h2{font-size:20px;margin:4px 0 10px}
+aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.f{display:block;margin:0 0 14px}
+.f .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.f label,.f .lb{font-size:15px;font-weight:500}
+.f .lb{display:block;margin-bottom:6px}
+.nb{display:flex;align-items:center;gap:6px}
+.nb input{width:92px;height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;text-align:right}
+.nb i{font-style:normal;font-size:14px;color:var(--mut);width:24px}
+.f input[type=range]{width:100%;height:32px;accent-color:var(--g);margin:2px 0 0}
+.f small{display:block;color:var(--mut);font-size:13px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.ck{display:flex!important;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:500;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--g)}
+.note{font-size:13px;color:var(--mut);margin:-4px 0 14px}
+</style>
+<main class="wrap">
+<aside>
+  <h2 id="shapetitle">Spur gear</h2>
+  <div id="shapectl"></div>
+  <h2 class="o">Output</h2>
+  <div id="outctl"></div>
+  <p class="note">DXF: R12, millimetres, all lines on layer CUT, ready for RDWorks.</p>
+</aside>
+
+<style>
+#stage{position:sticky;top:12px}
+@media(max-width:860px){#stage{position:static}}
+.pvbox{position:relative;border:1px solid var(--line);border-radius:14px;background-color:var(--card);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px;height:min(62vh,560px);min-height:300px;overflow:hidden}
+#pv{width:100%;height:100%;display:block}
+#pv .part{fill:color-mix(in srgb,var(--g) 16%,transparent);stroke:var(--gd);stroke-width:1.6;stroke-linejoin:round}
+#pv .dim{stroke:var(--mut);stroke-width:1;fill:none}
+#pv text{fill:var(--mut);font-family:Inter,sans-serif;font-weight:500}
+.pvbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pvbar>*{pointer-events:auto}
+.pvbar .seg button{min-height:36px;background:var(--bg)}
+.pvbar .seg button[aria-pressed=true]{background:var(--g)}
+.tag{font-size:13px;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;align-self:start}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.btn{min-height:48px;padding:10px 20px;border-radius:10px;border:1px solid var(--g);background:var(--g);color:#fff;font-weight:600;cursor:pointer;font-size:16px}
+.btn.alt{background:transparent;color:var(--gd)}
+#status{min-height:22px;font-size:14px;color:var(--mut);margin:0 0 10px}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
+.info div{background:var(--bg);padding:10px 14px}
+.info dt{font-size:13px;color:var(--mut)}
+.info dd{margin:2px 0 0;font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:500}
+.info dd.big{color:var(--gd)}
+#warn{margin:12px 0 0;padding:0;list-style:none}
+#warn li{border-left:3px solid var(--warn);padding:6px 12px;margin:6px 0;font-size:15px;color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:0 8px 8px 0}
+</style>
+<section id="stage" aria-label="Preview">
+  <div class="pvbox">
+    <svg id="pv" role="img" aria-label="Shape preview"></svg>
+    <div class="pvbar"><div class="seg" id="viewseg"><button type="button" data-view="part" aria-pressed="true">Part</button><button type="button" data-view="sheet" aria-pressed="false">Sheet</button></div><span class="tag" id="pvtag"></span></div>
+  </div>
+  <div class="acts"><button class="btn" id="dl" type="button">Download DXF</button><button class="btn alt" id="cp" type="button">Copy DXF text</button></div>
+  <p id="status" role="status"></p>
+  <dl class="info" id="info"></dl>
+  <ul id="warn"></ul>
+</section>
+</main>
+
+<style>
+#request{background:var(--mist);border-top:1px solid var(--line)}
+#request .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;padding-top:32px;padding-bottom:36px}
+@media(max-width:860px){#request .wrap{grid-template-columns:minmax(0,1fr)}}
+#request h2{font-size:clamp(28px,4vw,40px)}
+#request p{margin:10px 0 0;max-width:60ch}
+#rq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#rq .full{grid-column:1/-1}
+#rq label{display:block;font-size:15px;font-weight:500;margin-bottom:4px}
+#rq input,#rq textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+#rq textarea{min-height:110px;resize:vertical}
+@media(max-width:560px){#rq{grid-template-columns:minmax(0,1fr)}}
+#rqmsg{font-size:15px;margin:0;align-self:center}
+#rqmsg a{color:var(--gd)}
+#saved{grid-column:1/-1;margin-top:8px}
+#saved summary{cursor:pointer;font-weight:500;min-height:32px}
+#saved li{margin:6px 0;font-size:15px}
+footer{font-size:14px;color:var(--mut)}
+footer .wrap{padding-top:18px;padding-bottom:24px}
+</style>
+<section id="request"><div class="wrap">
+  <div><h2>Need a different shape?</h2><p>Tell us what you need and the sizes that should be adjustable. We add the most requested shapes to this tool.</p></div>
+  <form id="rq" novalidate>
+    <div><label for="rq-shape">Shape name</label><input id="rq-shape" maxlength="80" placeholder="Hexagon with slots"></div>
+    <div><label for="rq-dims">Sizes you want to set</label><input id="rq-dims" maxlength="200" placeholder="Across flats, slot width, slot length"></div>
+    <div class="full"><label for="rq-desc">Describe it</label><textarea id="rq-desc" maxlength="1500" placeholder="What it is for, material and thickness, anything else that helps"></textarea></div>
+    <div><label for="rq-name">Your name</label><input id="rq-name" maxlength="80" autocomplete="name"></div>
+    <div><label for="rq-contact">Phone or email</label><input id="rq-contact" maxlength="120" autocomplete="email"></div>
+    <div class="full" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center"><button class="btn" type="submit">Send request</button><p id="rqmsg" role="status"></p></div>
+    <details id="saved" hidden><summary></summary><ul></ul></details>
+  </form>
+</div></section>
+<footer><div class="wrap">iMake · Hardware Park Phase 2, Hyderabad · www.imake.in · info@imake.in</div></footer>
+
+<script id="geo">
+const G=(()=>{
+const PI=Math.PI,TAU=2*PI,{sin,cos,tan,atan,atan2,sqrt,hypot,abs,min,max,asin,acos,ceil}=Math;
+const rot=(x,y,a)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)];
+const fmt=v=>String(Math.round(v*100)/100);
+const mm=v=>fmt(v)+' mm';
+
+/* ---------- primitives: each is d => entity, d = kerf offset (+ grows) ---------- */
+const circ=(x,y,r)=>d=>({c:[x,y,max(r+d,0.01)]});
+function rrPath(x,y,w,h,r){
+  w=max(w,0.01);h=max(h,0.01);r=min(max(r,0),min(w,h)/2*0.999);
+  const X0=x-w/2,X1=x+w/2,Y0=y-h/2,Y1=y+h/2;
+  if(r<0.005)return{p:[[X0,Y0,0],[X1,Y0,0],[X1,Y1,0],[X0,Y1,0]]};
+  const B=tan(PI/8);
+  return{p:[[X0+r,Y0,0],[X1-r,Y0,B],[X1,Y0+r,0],[X1,Y1-r,B],[X1-r,Y1,0],[X0+r,Y1,B],[X0,Y1-r,0],[X0,Y0+r,B]]};
+}
+const rrect=(x,y,w,h,r)=>d=>rrPath(x,y,w+2*d,h+2*d,r>0.005?r+d:0);
+const slot=(x,y,L,W,a)=>d=>{
+  const r=max((W+2*d)/2,0.01),c=max((L-W)/2,0);
+  if(c<0.005)return{c:[x,y,r]};
+  return{p:[[-c,-r,0],[c,-r,1],[c,r,0],[-c,r,1]].map(([u,v,b])=>{const q=rot(u,v,a);return[x+q[0],y+q[1],b]})};
+};
+function keyPath(R,w,top){
+  w=min(max(w,0.01),2*R*0.98);const y0=sqrt(R*R-w*w/4),th=TAU-2*asin(w/(2*R));
+  return{p:[[-w/2,y0,tan(th/4)],[w/2,y0,0],[w/2,top,0],[-w/2,top,0]]};
+}
+function dPath(R,yf){
+  yf=min(max(yf,-R*0.9),R*0.98);const x0=sqrt(R*R-yf*yf),span=PI+2*asin(yf/R);
+  return{p:[[-x0,yf,tan(span/4)],[x0,yf,0]]};
+}
+function area(P){let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2}
+const ccw=P=>area(P)<0?P.slice().reverse():P;
+function offsetPoly(P,d){
+  if(abs(d)<1e-9)return P;const n=P.length;
+  return P.map((p,i)=>{
+    const a=P[(i+n-1)%n],c=P[(i+1)%n];
+    const e1=[p[0]-a[0],p[1]-a[1]],e2=[c[0]-p[0],c[1]-p[1]],l1=hypot(...e1)||1,l2=hypot(...e2)||1;
+    const n1=[e1[1]/l1,-e1[0]/l1],n2=[e2[1]/l2,-e2[0]/l2];
+    let m=[n1[0]+n2[0],n1[1]+n2[1]];const lm=hypot(...m);m=lm<1e-9?n1:[m[0]/lm,m[1]/lm];
+    const s=max(m[0]*n1[0]+m[1]*n1[1],0.25);
+    return[p[0]+m[0]*d/s,p[1]+m[1]*d/s];
+  });
+}
+const poly=P=>{P=ccw(P);return d=>({p:offsetPoly(P,d).map(q=>[q[0],q[1],0])})};
+function roundPoly(P,r){
+  const n=P.length,out=[];
+  for(let i=0;i<n;i++){
+    const p=P[i],a=P[(i+n-1)%n],c=P[(i+1)%n];
+    const cr=(p[0]-a[0])*(c[1]-p[1])-(p[1]-a[1])*(c[0]-p[0]);
+    if(r>0.005&&cr>1e-12){
+      const la=hypot(a[0]-p[0],a[1]-p[1]),lc=hypot(c[0]-p[0],c[1]-p[1]);
+      const u1=[(a[0]-p[0])/la,(a[1]-p[1])/la],u2=[(c[0]-p[0])/lc,(c[1]-p[1])/lc];
+      const th=acos(min(1,max(-1,u1[0]*u2[0]+u1[1]*u2[1])));
+      const t=min(r/tan(th/2),la/2*0.999,lc/2*0.999);
+      out.push([p[0]+u1[0]*t,p[1]+u1[1]*t,tan((PI-th)/4)]);
+      out.push([p[0]+u2[0]*t,p[1]+u2[1]*t,0]);
+    }else out.push([p[0],p[1],0]);
+  }
+  return{p:out};
+}
+
+/* ---------- entity helpers ---------- */
+function arc(p0,p1,b){
+  const th=4*atan(b),dx=p1[0]-p0[0],dy=p1[1]-p0[1];if(hypot(dx,dy)<1e-12)return null;
+  const k=(1-b*b)/(4*b),cx=(p0[0]+p1[0])/2-dy*k,cy=(p0[1]+p1[1])/2+dx*k;
+  return{cx,cy,r:hypot(p0[0]-cx,p0[1]-cy),a0:atan2(p0[1]-cy,p0[0]-cx),th};
+}
+function entPts(e,n=24){
+  if(e.c){const[x,y,r]=e.c;return Array.from({length:n},(_,i)=>[x+r*cos(TAU*i/n),y+r*sin(TAU*i/n)])}
+  const o=[],P=e.p;
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];o.push([a[0],a[1]]);
+    if(abs(a[2])>1e-9){const A=arc(a,b,a[2]);if(A){const k=max(2,ceil(abs(A.th)/(PI/12)));for(let j=1;j<k;j++){const t=A.a0+A.th*j/k;o.push([A.cx+A.r*cos(t),A.cy+A.r*sin(t)])}}}}
+  return o;
+}
+function entLen(e){
+  if(e.c)return TAU*e.c[2];let L=0;const P=e.p;
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
+    if(abs(a[2])>1e-9){const A=arc(a,b,a[2]);L+=A?abs(A.th)*A.r:0}else L+=hypot(b[0]-a[0],b[1]-a[1])}
+  return L;
+}
+function bbox(E){let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const e of E)for(const[x,y]of entPts(e)){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y}return[x0,y0,x1,y1]}
+const move=(e,dx,dy)=>e.c?{c:[e.c[0]+dx,e.c[1]+dy,e.c[2]]}:{p:e.p.map(([x,y,b])=>[x+dx,y+dy,b])};
+
+/* ---------- gears ---------- */
+function spurPts(z,m,paDeg,bl){
+  const a=paDeg*PI/180,r=m*z/2,rb=r*cos(a),ra=r+m,rf=max(r-1.25*m,m*0.3);
+  const inv=x=>tan(x)-x,half=PI/(2*z)-bl/(4*r);
+  const th=rho=>half+inv(a)-inv(acos(min(1,rb/rho)));
+  const r0=max(rb,rf),N=10,fl=[];
+  for(let i=0;i<=N;i++){const rho=r0+(ra-r0)*i/N;fl.push([rho,max(th(rho),0.0005)])}
+  const tA=fl[N][1],t0=fl[0][1],pitch=TAU/z,pts=[],P=(rho,an)=>[rho*cos(an),rho*sin(an)];
+  for(let k=0;k<z;k++){const c=k*pitch;
+    if(rf<r0-1e-6)pts.push(P(rf,c-t0));
+    for(const[rho,an]of fl)pts.push(P(rho,c-an));
+    for(let j=1;j<4;j++)pts.push(P(ra,c-tA+2*tA*j/4));
+    for(let i=N;i>=0;i--)pts.push(P(fl[i][0],c+fl[i][1]));
+    if(rf<r0-1e-6)pts.push(P(rf,c+t0));
+    const gap=pitch-2*t0;for(let j=1;j<4;j++)pts.push(P(rf,c+t0+gap*j/4));
+  }
+  return{pts,r,ra,rf,pointed:th(ra)<=0.001};
+}
+function ellPts(A,B,z,paDeg,bl){
+  const M=2000,S=[0];let pv=[A,0];
+  for(let i=1;i<=M;i++){const t=TAU*i/M,q=[A*cos(t),B*sin(t)];S.push(S[i-1]+hypot(q[0]-pv[0],q[1]-pv[1]));pv=q}
+  const per=S[M];
+  const tAt=s=>{s=((s%per)+per)%per;let lo=0,hi=M;while(hi-lo>1){const md=(lo+hi)>>1;if(S[md]<=s)lo=md;else hi=md}return TAU*(lo+(s-S[lo])/(S[lo+1]-S[lo]))/M};
+  const pt=(s,v)=>{const t=tAt(s),nx=B*cos(t),ny=A*sin(t),l=hypot(nx,ny);return[A*cos(t)+v*nx/l,B*sin(t)+v*ny/l]};
+  const p=per/z,m=p/PI,al=paDeg*PI/180,inv=x=>tan(x)-x,vr=-1.25*m,N=8,pts=[];
+  const T=[];
+  for(let i=0;i<z;i++){
+    const sc=i*p,t=tAt(sc),st=sin(t),ct=cos(t),l=hypot(A*st,B*ct);
+    const E=[A*ct,B*st],Tn=[-A*st/l,B*ct/l],Nn=[Tn[1],-Tn[0]];
+    const Rc=Math.pow(A*A*st*st+B*B*ct*ct,1.5)/(A*B);
+    const rb=Rc*cos(al),ra=Rc+m,rf=max(Rc+vr,0.3*m),half=(p/4-bl/4)/Rc;
+    const th=rho=>half+inv(al)-inv(acos(min(1,rb/rho))),r0=max(rb,rf);
+    const C=[E[0]-Rc*Nn[0],E[1]-Rc*Nn[1]],L=(rho,f)=>[C[0]+rho*(cos(f)*Nn[0]+sin(f)*Tn[0]),C[1]+rho*(cos(f)*Nn[1]+sin(f)*Tn[1])];
+    const fl=[];for(let j=0;j<=N;j++){const rho=r0+(ra-r0)*j/N;fl.push([rho,max(th(rho),0.0005)])}
+    T.push({sc,Rc,rf,r0,fl,L,w:Rc*fl[0][1]});
+  }
+  let crowd=0;
+  for(let i=0;i<z;i++){const q=T[i],nx=T[(i+1)%z],t0=q.fl[0][1],tA=q.fl[N][1];
+    if(q.rf<q.r0-1e-6)pts.push(q.L(q.rf,-t0));
+    for(const[rho,an]of q.fl)pts.push(q.L(rho,-an));
+    for(let j=1;j<3;j++)pts.push(q.L(q.fl[N][0],-tA+2*tA*j/3));
+    for(let j=N;j>=0;j--)pts.push(q.L(q.fl[j][0],q.fl[j][1]));
+    if(q.rf<q.r0-1e-6)pts.push(q.L(q.rf,t0));
+    const g0=q.sc+q.w,gl=p-q.w-nx.w;
+    if(gl<p*0.05)crowd++;else for(let j=1;j<3;j++)pts.push(pt(g0+gl*j/3,vr));
+  }
+  return{pts,per,p,m,crowd};
+}
+function boreItems(t,bd,kw,kd,df){
+  if(t==='none'||!(bd>0))return[];const R=bd/2;
+  if(t==='key')return[{f:d=>keyPath(R+d,kw+2*d,R+kd+d),h:1}];
+  if(t==='d')return[{f:d=>dPath(R+d,R-df+d),h:1}];
+  return[{f:circ(0,0,R),h:1}];
+}
+const ring=(n,R,r,a0=0)=>Array.from({length:n},(_,i)=>{const a=a0+TAU*i/n;return{f:circ(R*cos(a),R*sin(a),r),h:1}});
+
+/* ---------- hole patterns ---------- */
+const lin=(a,b,n)=>n<=1?[(a+b)/2]:Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+const hole=(x,y,p,ang)=>({f:p.ht==='slot'?slot(x,y,p.sl,p.hd,ang):circ(x,y,p.hd/2),h:1});
+function holeChecks(items,inside,W){
+  const E=items.filter(i=>i.h).map(i=>i.f(0));let edge=0,ov=0;
+  for(const e of E)if(entPts(e,16).some(q=>!inside(q)))edge++;
+  const C=E.filter(e=>e.c);
+  if(C.length<2500)for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i].c,b=C[j].c;if(hypot(a[0]-b[0],a[1]-b[1])<a[2]+b[2]+1)ov++}
+  if(edge)W.push(edge+(edge>1?' holes leave':' hole leaves')+' under 1 mm of material to the edge');
+  if(ov)W.push('Some holes overlap or leave under 1 mm between them');
+}
+function patternHoles(p,inRect){
+  const H=[];
+  if(p.pat==='grid'){
+    const xs=lin(-p.w/2+p.mg,p.w/2-p.mg,p.cols),ys=lin(-p.h/2+p.mg,p.h/2-p.mg,p.rows);
+    for(const y of ys)for(const x of xs)H.push(hole(x,y,p,p.so==='v'?PI/2:0));
+  }else if(p.pat==='edge'){
+    const a=p.w-2*p.mg,b=p.h-2*p.mg,nx=max(1,Math.round(a/p.ep)),ny=max(1,Math.round(b/p.ep));
+    for(let i=0;i<=nx;i++){const x=-a/2+a*i/nx;H.push(hole(x,-b/2,p,0));H.push(hole(x,b/2,p,0))}
+    for(let j=1;j<ny;j++){const y=-b/2+b*j/ny;H.push(hole(-a/2,y,p,PI/2));H.push(hole(a/2,y,p,PI/2))}
+  }else{
+    const R=p.pcd/2;for(let i=0;i<p.n;i++){const a=(p.sa*PI/180)+TAU*i/p.n;H.push(hole(R*cos(a),R*sin(a),p,p.sor==='tan'?a+PI/2:a))}
+  }
+  return H;
+}
+
+/* ---------- parameter sets shared by hole shapes ---------- */
+const HT=[{id:'ht',label:'Hole type',type:'seg',opts:[['round','Round'],['slot','Slot']],v:'round'},
+  {id:'hd',label:'Hole Ø / slot width',min:0.5,max:100,step:0.1,v:5,unit:'mm'},
+  {id:'sl',label:'Slot length (overall)',min:1,max:300,step:0.5,v:12,unit:'mm',show:p=>p.ht==='slot'}];
+
+/* ---------- shapes ---------- */
+const SH={
+spur:{name:'Spur gear',
+  params:[
+    {id:'z',label:'Teeth',min:6,max:200,step:1,v:24},
+    {id:'m',label:'Module',min:0.5,max:10,step:0.05,v:2,unit:'mm',hint:'Pitch Ø = module × teeth'},
+    {id:'pa',label:'Pressure angle',type:'seg',opts:[['20','20°'],['14.5','14.5°']],v:'20'},
+    {id:'bl',label:'Backlash',min:0,max:0.5,step:0.01,v:0.1,unit:'mm'},
+    {id:'bore',label:'Bore',type:'seg',opts:[['none','None'],['round','Round'],['key','Keyway'],['d','D-flat']],v:'round'},
+    {id:'bd',label:'Bore Ø',min:1,max:300,step:0.1,v:8,unit:'mm',show:p=>p.bore!=='none'},
+    {id:'kw',label:'Keyway width',min:0.5,max:40,step:0.1,v:3,unit:'mm',show:p=>p.bore==='key'},
+    {id:'kd',label:'Keyway depth',min:0.2,max:20,step:0.1,v:1.4,unit:'mm',show:p=>p.bore==='key'},
+    {id:'df',label:'Flat depth',min:0.1,max:20,step:0.1,v:0.5,unit:'mm',show:p=>p.bore==='d'},
+    {id:'lh',label:'Lightening holes',min:0,max:16,step:1,v:0},
+    {id:'lhd',label:'Lightening hole Ø',min:1,max:200,step:0.5,v:8,unit:'mm',show:p=>p.lh>0},
+    {id:'lhp',label:'Lightening hole PCD',min:2,max:600,step:0.5,v:28,unit:'mm',show:p=>p.lh>0},
+    {id:'pair',label:'Add a mating gear',type:'check',v:false},
+    {id:'z2',label:'Mating gear teeth',min:6,max:200,step:1,v:12,show:p=>p.pair},
+    {id:'b2',label:'Mating gear bore Ø',min:0,max:300,step:0.1,v:6,unit:'mm',show:p=>p.pair,hint:'0 = no bore'}],
+  file:p=>`spur_gear_z${p.z}_m${fmt(p.m)}${p.pair?'_pair_z'+p.z2:''}`,
+  build(p,gap){
+    const W=[],I=[],g=spurPts(p.z,p.m,+p.pa,p.bl);
+    const items=[{f:poly(g.pts),h:0},...boreItems(p.bore,p.bd,p.kw,p.kd,p.df),...ring(p.lh,p.lhp/2,p.lhd/2)];
+    const parts=[{items,prev:[0,0],cut:[0,0]}];
+    I.push(['Pitch Ø',mm(2*g.r)],['Outside Ø',mm(2*g.ra)],['Root Ø',mm(2*g.rf)],['Circular pitch',mm(PI*p.m)]);
+    if(p.z<13)W.push('Under 13 teeth, involute teeth get undercut and may jam. 13 or more works better.');
+    if(g.pointed)W.push('Teeth come to a point: reduce the backlash or use fewer teeth.');
+    const bR=p.bore==='none'?0:p.bd/2+(p.bore==='key'?p.kd:0);
+    if(bR>g.rf-1.5*p.m)W.push('The bore cuts too close to the tooth roots.');
+    if(p.lh>0){
+      if(p.lhp/2+p.lhd/2>g.rf-1.5*p.m)W.push('Lightening holes cut too close to the tooth roots.');
+      if(p.lhp/2-p.lhd/2<bR+1.5)W.push('Lightening holes are too close to the bore.');
+      if(p.lh>1&&2*(p.lhp/2)*sin(PI/p.lh)<p.lhd+1.5)W.push('Lightening holes overlap each other.');
+    }
+    if(p.pair){
+      const g2=spurPts(p.z2,p.m,+p.pa,p.bl),r2=p.z2%2===0?PI/p.z2:0;
+      const pts2=g2.pts.map(([x,y])=>rot(x,y,r2));
+      const items2=[{f:poly(pts2),h:0},...(p.b2>0?[{f:circ(0,0,p.b2/2),h:1}]:[])];
+      const a=p.m*(p.z+p.z2)/2;
+      parts.push({items:items2,prev:[a,0],cut:[g.ra+g2.ra+gap,0]});
+      I.push(['Centre distance',mm(a)],['Ratio',`${p.z} : ${p.z2}`],['Mating outside Ø',mm(2*g2.ra)]);
+      if(p.z2<13)W.push('The mating gear has under 13 teeth and may jam.');
+      if(p.b2>0&&p.b2/2>g2.rf-1.5*p.m)W.push('The mating gear bore cuts too close to its tooth roots.');
+    }
+    return{parts,info:I,warn:W};
+  }},
+ell:{name:'Elliptical gear',
+  params:[
+    {id:'ma',label:'Major axis (pitch)',min:10,max:600,step:0.5,v:80,unit:'mm'},
+    {id:'mi',label:'Minor axis (pitch)',min:5,max:600,step:0.5,v:60,unit:'mm'},
+    {id:'z',label:'Teeth',min:9,max:201,step:1,v:31},
+    {id:'pa',label:'Pressure angle',type:'seg',opts:[['20','20°'],['14.5','14.5°']],v:'20'},
+    {id:'bl',label:'Backlash',min:0,max:0.5,step:0.01,v:0.1,unit:'mm'},
+    {id:'piv',label:'Pivot point',type:'seg',opts:[['focus','At a focus'],['centre','At the centre']],v:'focus'},
+    {id:'ph',label:'Pivot hole Ø',min:0,max:100,step:0.1,v:5,unit:'mm',hint:'0 = no hole'},
+    {id:'pair',label:'Make a matching pair',type:'check',v:true,show:p=>p.piv==='focus'}],
+  file:p=>`elliptical_gear_${fmt(p.ma)}x${fmt(min(p.mi,p.ma))}_z${p.z}${p.piv==='focus'&&p.pair?'_pair':''}`,
+  build(p,gap){
+    const W=[],I=[],A=p.ma/2,B=min(p.mi,p.ma)/2,c=sqrt(max(A*A-B*B,0));
+    const pair=p.piv==='focus'&&p.pair;let z=Math.round(p.z);
+    if(pair&&z%2===0){z+=1;W.push(`Teeth set to ${z}: a pair on the foci needs an odd tooth count.`)}
+    if(p.mi>p.ma)W.push('Minor axis is larger than the major axis, so it is set equal (a circle).');
+    const g=ellPts(A,B,z,+p.pa,p.bl),sx=p.piv==='focus'?c:0;
+    const pts=g.pts.map(([x,y])=>[x+sx,y]);
+    const mk=()=>[{f:poly(pts),h:0},...(p.ph>0?[{f:circ(0,0,p.ph/2),h:1}]:[])];
+    const parts=[{items:mk(),prev:[0,0],cut:[0,0]}];
+    if(pair)parts.push({items:mk(),prev:[2*A,0],cut:[2*(A+g.m)+gap,0]});
+    I.push(['Pitch perimeter',mm(g.per)],['Tooth pitch',mm(g.p)],['Module (equiv.)',mm(g.m)],['Outside size',`${fmt(2*(A+g.m))} × ${fmt(2*(B+g.m))}`]);
+    if(p.piv==='focus'){const q=(A+c)/max(A-c,1e-9);I.push(['Speed ratio range',`1 : ${fmt(q)} to ${fmt(q)} : 1`]);if(pair)I.push(['Centre distance',mm(2*A)])}
+    if(g.crowd||B*B/A<3*g.m)W.push('The ends of the ellipse are very sharp for this tooth size. Add teeth or make the ellipse rounder.');
+    if(g.m<0.6)W.push('Teeth are very fine (module under 0.6). Check your laser can cut this cleanly.');
+    const near=p.piv==='focus'?A-c:B;
+    if(p.ph>0&&p.ph/2>near-1.25*g.m-1)W.push('The pivot hole cuts into the tooth roots.');
+    if(p.piv==='centre')W.push('A centre-pivot elliptical gear does not mesh with a fixed-centre partner of the same shape; use it as a cam or with a sprung partner.');
+    return{parts,info:I,warn:W};
+  }},
+rch:{name:'Plate with corner holes',
+  params:[
+    {id:'w',label:'Width',min:5,max:1500,step:0.5,v:100,unit:'mm'},
+    {id:'h',label:'Height',min:5,max:1500,step:0.5,v:60,unit:'mm'},
+    {id:'r',label:'Corner radius',min:0,max:200,step:0.5,v:5,unit:'mm',hint:'0 = sharp corners'},
+    {id:'hd',label:'Hole Ø',min:0,max:100,step:0.1,v:5,unit:'mm',hint:'0 = no holes'},
+    {id:'ins',label:'Hole centre from edges',min:1,max:300,step:0.5,v:8,unit:'mm'}],
+  file:p=>`plate_${fmt(p.w)}x${fmt(p.h)}_4holes_d${fmt(p.hd)}`,
+  build(p){
+    const W=[],x=p.w/2-p.ins,y=p.h/2-p.ins,items=[{f:rrect(0,0,p.w,p.h,p.r),h:0}];
+    if(p.hd>0)for(const[sx,sy]of[[1,1],[-1,1],[-1,-1],[1,-1]])items.push({f:circ(sx*x,sy*y,p.hd/2),h:1});
+    const rr=min(p.r,min(p.w,p.h)/2);
+    holeChecks(items,([qx,qy])=>{const ax=abs(qx),ay=abs(qy);if(ax>p.w/2-1||ay>p.h/2-1)return false;
+      const cx=p.w/2-rr,cy=p.h/2-rr;return!(rr>0&&ax>cx&&ay>cy&&hypot(ax-cx,ay-cy)>rr-1)},W);
+    return{parts:[{items,prev:[0,0],cut:[0,0]}],info:[['Hole spacing',`${fmt(2*x)} × ${fmt(2*y)}`]],warn:W};
+  }},
+plus:{name:'Plus shape',
+  params:[
+    {id:'L',label:'Overall size',min:5,max:1500,step:0.5,v:100,unit:'mm'},
+    {id:'aw',label:'Arm width',min:2,max:1000,step:0.5,v:30,unit:'mm'},
+    {id:'r',label:'Corner radius',min:0,max:300,step:0.5,v:4,unit:'mm',hint:'Rounds the outer corners'},
+    {id:'ch',label:'Centre hole Ø',min:0,max:500,step:0.1,v:0,unit:'mm',hint:'0 = no hole'},
+    {id:'eh',label:'Hole Ø at arm ends',min:0,max:200,step:0.1,v:5,unit:'mm',hint:'0 = no holes'},
+    {id:'ei',label:'End hole from arm end',min:1,max:500,step:0.5,v:10,unit:'mm',show:p=>p.eh>0}],
+  file:p=>`plus_${fmt(p.L)}_arm${fmt(p.aw)}`,
+  build(p){
+    const W=[],I=[];
+    const pp=(s,h)=>[[h,-s],[h,-h],[s,-h],[s,h],[h,h],[h,s],[-h,s],[-h,h],[-s,h],[-s,-h],[-h,-h],[-h,-s]];
+    const aw=min(p.aw,p.L*0.999);if(p.aw>=p.L)W.push('Arm width is as large as the overall size, so the plus becomes a square.');
+    const items=[{f:d=>roundPoly(pp(p.L/2+d,aw/2+d),p.r>0.005?p.r+d:0),h:0}];
+    if(p.ch>0)items.push({f:circ(0,0,p.ch/2),h:1});
+    if(p.eh>0){const e=p.L/2-p.ei;for(const[x,y]of[[e,0],[0,e],[-e,0],[0,-e]])items.push({f:circ(x,y,p.eh/2),h:1})}
+    holeChecks(items,([x,y])=>{const ax=abs(x),ay=abs(y),s=p.L/2-1,h=aw/2-1;return(ax<=s&&ay<=h)||(ax<=h&&ay<=s)},W);
+    I.push(['Arm length from centre',mm(p.L/2)]);
+    return{parts:[{items,prev:[0,0],cut:[0,0]}],info:I,warn:W};
+  }},
+rmh:{name:'Plate with hole pattern',
+  params:[
+    {id:'w',label:'Width',min:5,max:1500,step:0.5,v:150,unit:'mm'},
+    {id:'h',label:'Height',min:5,max:1500,step:0.5,v:100,unit:'mm'},
+    {id:'r',label:'Corner radius',min:0,max:200,step:0.5,v:4,unit:'mm',hint:'0 = sharp corners'},
+    {id:'pat',label:'Pattern',type:'seg',opts:[['grid','Grid'],['edge','Around the edge'],['pcd','Bolt circle']],v:'grid'},
+    {id:'cols',label:'Columns',min:1,max:60,step:1,v:6,show:p=>p.pat==='grid'},
+    {id:'rows',label:'Rows',min:1,max:60,step:1,v:4,show:p=>p.pat==='grid'},
+    {id:'mg',label:'Hole centre from edges',min:1,max:500,step:0.5,v:15,unit:'mm',show:p=>p.pat!=='pcd'},
+    {id:'ep',label:'Hole spacing (approx.)',min:3,max:500,step:0.5,v:25,unit:'mm',show:p=>p.pat==='edge',hint:'Adjusted so holes land on every corner'},
+    {id:'n',label:'Number of holes',min:1,max:120,step:1,v:6,show:p=>p.pat==='pcd'},
+    {id:'pcd',label:'Bolt circle Ø (PCD)',min:2,max:1500,step:0.5,v:70,unit:'mm',show:p=>p.pat==='pcd'},
+    {id:'sa',label:'Start angle',min:0,max:360,step:1,v:0,unit:'°',show:p=>p.pat==='pcd'},
+    {id:'ch',label:'Centre hole Ø',min:0,max:1000,step:0.1,v:0,unit:'mm',show:p=>p.pat==='pcd',hint:'0 = no hole'},
+    ...HT,
+    {id:'so',label:'Slot direction',type:'seg',opts:[['h','Horizontal'],['v','Vertical']],v:'h',show:p=>p.ht==='slot'&&p.pat==='grid'},
+    {id:'sor',label:'Slot direction',type:'seg',opts:[['rad','Radial'],['tan','Around the circle']],v:'tan',show:p=>p.ht==='slot'&&p.pat==='pcd'}],
+  file:p=>`plate_${fmt(p.w)}x${fmt(p.h)}_${p.pat}_${p.ht}${fmt(p.hd)}`,
+  build(p){
+    const W=[],items=[{f:rrect(0,0,p.w,p.h,p.r),h:0},...patternHoles(p)];
+    if(p.pat==='pcd'&&p.ch>0)items.push({f:circ(0,0,p.ch/2),h:1});
+    const rr=min(p.r,min(p.w,p.h)/2);
+    holeChecks(items,([qx,qy])=>{const ax=abs(qx),ay=abs(qy);if(ax>p.w/2-1||ay>p.h/2-1)return false;
+      const cx=p.w/2-rr,cy=p.h/2-rr;return!(rr>0&&ax>cx&&ay>cy&&hypot(ax-cx,ay-cy)>rr-1)},W);
+    const n=items.length-1,I=[['Holes',String(n)]];
+    if(p.pat==='grid')I.push(['Hole pitch',`${p.cols>1?fmt((p.w-2*p.mg)/(p.cols-1)):'–'} × ${p.rows>1?fmt((p.h-2*p.mg)/(p.rows-1)):'–'}`]);
+    if(p.pat==='edge'){const a=p.w-2*p.mg,b=p.h-2*p.mg;I.push(['Hole pitch',`${fmt(a/max(1,Math.round(a/p.ep)))} × ${fmt(b/max(1,Math.round(b/p.ep)))}`])}
+    return{parts:[{items,prev:[0,0],cut:[0,0]}],info:I,warn:W};
+  }},
+cch:{name:'Washer / disc',
+  params:[
+    {id:'od',label:'Outer Ø',min:2,max:1500,step:0.1,v:60,unit:'mm'},
+    {id:'id',label:'Centre hole Ø',min:0,max:1500,step:0.1,v:20,unit:'mm',hint:'0 = plain disc'}],
+  file:p=>`disc_od${fmt(p.od)}_id${fmt(p.id)}`,
+  build(p){
+    const W=[],items=[{f:circ(0,0,p.od/2),h:0}];
+    if(p.id>0)items.push({f:circ(0,0,p.id/2),h:1});
+    if(p.id>0&&p.id>p.od-2)W.push('The ring is under 1 mm wide.');
+    return{parts:[{items,prev:[0,0],cut:[0,0]}],info:[['Ring width',mm(max(0,(p.od-p.id)/2))]],warn:W};
+  }},
+cmh:{name:'Disc with hole pattern',
+  params:[
+    {id:'od',label:'Outer Ø',min:5,max:1500,step:0.1,v:100,unit:'mm'},
+    {id:'ch',label:'Centre hole Ø',min:0,max:1500,step:0.1,v:20,unit:'mm',hint:'0 = no hole'},
+    {id:'pat',label:'Pattern',type:'seg',opts:[['pcd','On a circle'],['grid','Grid']],v:'pcd'},
+    {id:'pos',label:'Place holes by',type:'seg',opts:[['pcd','Circle Ø (PCD)'],['edge','Distance from rim']],v:'pcd',show:p=>p.pat==='pcd'},
+    {id:'pcd',label:'Hole circle Ø (PCD)',min:1,max:1500,step:0.5,v:75,unit:'mm',show:p=>p.pat==='pcd'&&p.pos==='pcd'},
+    {id:'ed',label:'Hole centre from rim',min:0.5,max:750,step:0.5,v:8,unit:'mm',show:p=>p.pat==='pcd'&&p.pos==='edge'},
+    {id:'n',label:'Number of holes',min:1,max:180,step:1,v:8,show:p=>p.pat==='pcd'},
+    {id:'sa',label:'Start angle',min:0,max:360,step:1,v:0,unit:'°',show:p=>p.pat==='pcd'},
+    {id:'gp',label:'Grid pitch',min:2,max:500,step:0.5,v:12,unit:'mm',show:p=>p.pat==='grid'},
+    {id:'gm',label:'Clear band at rim and centre',min:0.5,max:200,step:0.5,v:4,unit:'mm',show:p=>p.pat==='grid'},
+    ...HT,
+    {id:'sor',label:'Slot direction',type:'seg',opts:[['tan','Around the circle'],['rad','Radial']],v:'tan',show:p=>p.ht==='slot'&&p.pat==='pcd'},
+    {id:'so',label:'Slot direction',type:'seg',opts:[['h','Horizontal'],['v','Vertical']],v:'h',show:p=>p.ht==='slot'&&p.pat==='grid'}],
+  file:p=>`disc_od${fmt(p.od)}_${p.pat==='pcd'?p.n+'holes':'grid'}_${p.ht}${fmt(p.hd)}`,
+  build(p){
+    const W=[],R=p.od/2,items=[{f:circ(0,0,R),h:0}];
+    const I=[];
+    if(p.pat==='pcd'){
+      const Rh=p.pos==='edge'?R-p.ed:p.pcd/2;
+      for(let i=0;i<p.n;i++){const a=(p.sa*PI/180)+TAU*i/p.n;items.push(hole(Rh*cos(a),Rh*sin(a),p,p.sor==='tan'?a+PI/2:a))}
+      I.push(['Hole circle Ø',mm(2*Rh)],['Hole spacing',`${fmt(360/p.n)}°`]);
+    }else{
+      const hr=p.ht==='slot'?max(p.sl,p.hd)/2:p.hd/2,k=Math.floor(R/p.gp)+1,ang=p.so==='v'?PI/2:0;
+      for(let i=-k;i<=k;i++)for(let j=-k;j<=k;j++){const x=i*p.gp,y=j*p.gp,r=hypot(x,y);
+        if(r+hr<=R-p.gm&&(p.ch>0?r-hr>=p.ch/2+p.gm:true))items.push(hole(x,y,p,ang))}
+    }
+    holeChecks(items,([x,y])=>{const r=hypot(x,y);return r<=R-1&&(p.ch>0?r>=p.ch/2+1:true)},W);
+    I.unshift(['Holes',String(items.length-1)]);
+    if(p.ch>0)items.push({f:circ(0,0,p.ch/2),h:1});
+    return{parts:[{items,prev:[0,0],cut:[0,0]}],info:I,warn:W};
+  }},
+};
+
+/* ---------- layout, DXF ---------- */
+function layout(res,k,o){
+  const prev=res.parts.map(pt=>pt.items.map(it=>move(it.f(0),...pt.prev)));
+  let one=[];for(const pt of res.parts)for(const it of pt.items)one.push(move(it.f(it.h?-k/2:k/2),...pt.cut));
+  const bb=bbox(one);one=one.map(e=>move(e,-bb[0],-bb[1]));
+  const W=bb[2]-bb[0],H=bb[3]-bb[1],n=max(1,Math.round(o.n)),cols=max(1,min(Math.round(o.cols),n)),rows=ceil(n/cols);
+  const sheet=[],cut=[];
+  for(let i=0;i<n;i++){const dx=(i%cols)*(W+o.gap),dy=Math.floor(i/cols)*(H+o.gap),g=one.map(e=>move(e,dx,dy));sheet.push(g);cut.push(...g)}
+  const nb=bbox(prev.flat());
+  return{prev,sheet,cut,set:{len:one.reduce((s,e)=>s+entLen(e),0),pierce:one.length},size:[nb[2]-nb[0],nb[3]-nb[1]],sheetSize:[cols*W+(cols-1)*o.gap,rows*H+(rows-1)*o.gap],n};
+}
+function dxf(E){
+  const f=v=>{const s=(+v.toFixed(4)).toString();return s==='-0'?'0':s},L=[],w=(...a)=>L.push(...a);
+  const bb=E.length?bbox(E):[0,0,0,0];
+  w('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','4',
+    '9','$EXTMIN','10',f(bb[0]),'20',f(bb[1]),'30','0','9','$EXTMAX','10',f(bb[2]),'20',f(bb[3]),'30','0','0','ENDSEC');
+  w('0','SECTION','2','TABLES',
+    '0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
+    '0','TABLE','2','LAYER','70','1','0','LAYER','2','CUT','70','0','62','1','6','CONTINUOUS','0','ENDTAB','0','ENDSEC');
+  w('0','SECTION','2','ENTITIES');
+  for(const e of E){
+    if(e.c){w('0','CIRCLE','8','CUT','10',f(e.c[0]),'20',f(e.c[1]),'30','0','40',f(e.c[2]));continue}
+    w('0','POLYLINE','8','CUT','66','1','10','0','20','0','30','0','70','1');
+    for(const[x,y,b]of e.p){w('0','VERTEX','8','CUT','10',f(x),'20',f(y),'30','0');if(abs(b)>1e-9)w('42',f(b))}
+    w('0','SEQEND','8','CUT');
+  }
+  w('0','ENDSEC','0','EOF');
+  return L.join('\r\n')+'\r\n';
+}
+return{SH,layout,dxf,bbox,entPts,arc,fmt,mm};
+})();
+</script>
+
+<script>
+{
+/* Paste the Google Apps Script web app URL here once it is deployed (see dxf-shapes/RequestSheet.gs). */
+const SHEET_URL='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='imake-dxf-v1',ORDER=['spur','ell','rch','plus','rmh','cch','cmh'];
+const OUT=[
+  {id:'kon',label:'Kerf compensation',type:'check',v:false},
+  {id:'kv',label:'Kerf width',min:0,max:1,step:0.01,v:0.1,unit:'mm',show:o=>o.kon,hint:'Outer edges grow and holes shrink by half this'},
+  {id:'n',label:'Copies',min:1,max:200,step:1,v:1},
+  {id:'cols',label:'Copies per row',min:1,max:50,step:1,v:5,show:o=>o.n>1},
+  {id:'gap',label:'Gap between parts',min:0,max:50,step:0.5,v:3,unit:'mm'}];
+let S={shape:'spur',v:{},view:'part',req:{}};
+const inClaude=!!window.claude;
+let DL=null,DB=null,lay=null,res=null;
+
+const store=k=>k==='o'?(S.v._out??={}):(S.v[S.shape]??={});
+const listOf=k=>k==='o'?OUT:G.SH[S.shape].params;
+function values(k){const st=store(k),o={};for(const p of listOf(k))o[p.id]=p.id in st?st[p.id]:p.v;return o}
+function sig(k){const o=values(k);return listOf(k).map(p=>!p.show||p.show(o)?1:0).join('')}
+function ctl(k,p,v){
+  const id=k+'-'+p.id;
+  if(p.type==='seg')return`<div class="f"><span class="lb">${p.label}</span><div class="seg" role="group" aria-label="${p.label}">${p.opts.map(([x,l])=>`<button type="button" data-k="${k}" data-id="${p.id}" data-v="${x}" aria-pressed="${v===x}">${l}</button>`).join('')}</div></div>`;
+  if(p.type==='check')return`<label class="f ck"><input type="checkbox" id="${id}" data-k="${k}" data-id="${p.id}"${v?' checked':''}><span>${p.label}</span></label>`;
+  return`<div class="f"><div class="row"><label for="${id}">${p.label}</label><span class="nb"><input type="number" id="${id}" data-k="${k}" data-id="${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" inputmode="decimal">${p.unit?`<i>${p.unit}</i>`:'<i></i>'}</span></div><input type="range" id="${id}-r" data-k="${k}" data-id="${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" aria-label="${p.label}">${p.hint?`<small>${p.hint}</small>`:''}</div>`;
+}
+function renderCtl(k){
+  const el=$(k==='o'?'outctl':'shapectl'),o=values(k),a=document.activeElement?.id;
+  el.innerHTML=listOf(k).filter(p=>!p.show||p.show(o)).map(p=>ctl(k,p,o[p.id])).join('');
+  el.dataset.sig=sig(k);if(a&&$(a))$(a).focus();
+}
+function setVal(k,id,v){store(k)[id]=v;if(sig(k)!==$(k==='o'?'outctl':'shapectl').dataset.sig)renderCtl(k);update()}
+
+/* ---- shape chips with live mini previews ---- */
+function mini(key){
+  const sh=G.SH[key],p={};for(const q of sh.params)p[q.id]=q.v;
+  const r=sh.build(p,3),E=r.parts.flatMap(pt=>pt.items.map(it=>{const e=it.f(0);return pt.prev[0]?(e.c?{c:[e.c[0]+pt.prev[0],e.c[1],e.c[2]]}:{p:e.p.map(([x,y,b])=>[x+pt.prev[0],y,b])}):e}));
+  return svgFor([E],2);
+}
+function chips(){
+  $('chips').innerHTML=ORDER.map(k=>`<button type="button" data-shape="${k}" aria-pressed="${S.shape===k}">${mini(k)}<span>${G.SH[k].name}</span></button>`).join('')+
+    `<button type="button" class="req" data-goto="request"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg><span>Request a shape</span></button>`;
+}
+
+/* ---- SVG ---- */
+function pathD(e){
+  const Y=v=>-v,n=v=>+v.toFixed(4);
+  if(e.c){const[x,y,r]=e.c;return`M${n(x-r)} ${n(Y(y))}A${n(r)} ${n(r)} 0 1 0 ${n(x+r)} ${n(Y(y))}A${n(r)} ${n(r)} 0 1 0 ${n(x-r)} ${n(Y(y))}Z`}
+  const P=e.p;let d=`M${n(P[0][0])} ${n(Y(P[0][1]))}`;
+  for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];
+    if(Math.abs(a[2])>1e-9){const A=G.arc(a,b,a[2]);if(A){d+=`A${n(A.r)} ${n(A.r)} 0 ${Math.abs(A.th)>Math.PI?1:0} ${a[2]>0?0:1} ${n(b[0])} ${n(Y(b[1]))}`;continue}}
+    d+=`L${n(b[0])} ${n(Y(b[1]))}`}
+  return d+'Z';
+}
+function svgFor(groups,sw){
+  const bb=G.bbox(groups.flat()),w=bb[2]-bb[0],h=bb[3]-bb[1],s=Math.max(w,h)||1,m=s*0.08;
+  return`<svg viewBox="${bb[0]-m} ${-bb[3]-m} ${w+2*m} ${h+2*m}" aria-hidden="true">${groups.map(g=>`<path d="${g.map(pathD).join('')}" fill-rule="evenodd" fill="color-mix(in srgb,var(--g) 18%,transparent)" stroke="var(--gd)" stroke-width="${sw}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+}
+function draw(){
+  const groups=S.view==='sheet'?lay.sheet:lay.prev,bb=G.bbox(groups.flat());
+  const w=bb[2]-bb[0],h=bb[3]-bb[1],s=Math.max(w,h)||1,m=s*0.2,fs=s*0.048,t=s*0.012,n=v=>+v.toFixed(4);
+  const yb=-bb[1]+m*0.5,xr=bb[2]+m*0.5,Y=v=>-v;
+  const dims=`<g class="dim" vector-effect="non-scaling-stroke">
+    <path vector-effect="non-scaling-stroke" d="M${n(bb[0])} ${n(Y(bb[1])+t)}V${n(yb+t)}M${n(bb[2])} ${n(Y(bb[1])+t)}V${n(yb+t)}M${n(bb[0])} ${n(yb)}H${n(bb[2])}M${n(bb[0]-t)} ${n(yb+t)}l${n(2*t)} ${n(-2*t)}M${n(bb[2]-t)} ${n(yb+t)}l${n(2*t)} ${n(-2*t)}
+    M${n(bb[2]+t)} ${n(Y(bb[3]))}H${n(xr+t)}M${n(bb[2]+t)} ${n(Y(bb[1]))}H${n(xr+t)}M${n(xr)} ${n(Y(bb[3]))}V${n(Y(bb[1]))}M${n(xr-t)} ${n(Y(bb[3])+t)}l${n(2*t)} ${n(-2*t)}M${n(xr-t)} ${n(Y(bb[1])+t)}l${n(2*t)} ${n(-2*t)}"/></g>
+    <text x="${n((bb[0]+bb[2])/2)}" y="${n(yb+fs*1.25)}" font-size="${n(fs)}" text-anchor="middle">${G.fmt(w)}</text>
+    <text x="${n(xr+fs*0.5)}" y="${n(Y((bb[1]+bb[3])/2))}" font-size="${n(fs)}" dominant-baseline="middle">${G.fmt(h)}</text>`;
+  const sv=$('pv');
+  sv.setAttribute('viewBox',`${n(bb[0]-m*0.6)} ${n(-bb[3]-m*0.6)} ${n(w+m*0.6+m*1.35)} ${n(h+m*0.6+m*1.0)}`);
+  sv.innerHTML=groups.map(g=>`<path class="part" vector-effect="non-scaling-stroke" fill-rule="evenodd" d="${g.map(pathD).join('')}"/>`).join('')+dims;
+  $('pvtag').textContent=S.view==='sheet'?`${lay.n} part${lay.n>1?'s':''} · as in the DXF`:(res.parts.length>1?'Shown meshed · cut apart in the DXF':'Nominal size, mm');
+  document.querySelectorAll('#viewseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
+}
+
+/* ---- update ---- */
+function update(){
+  const p=values('s'),o=values('o'),k=o.kon?o.kv:0;
+  res=G.SH[S.shape].build(p,o.gap);lay=G.layout(res,k,o);
+  $('shapetitle').textContent=G.SH[S.shape].name;
+  draw();
+  const rows=[['Part size',`${G.fmt(lay.size[0])} × ${G.fmt(lay.size[1])}`,1],...res.info,
+    ['Cut length',`${G.fmt(lay.set.len/1000)} m`],['Pierces',String(lay.set.pierce)]];
+  if(lay.n>1)rows.push(['Sheet size',`${G.fmt(lay.sheetSize[0])} × ${G.fmt(lay.sheetSize[1])}`,1],['Total cut',`${G.fmt(lay.set.len*lay.n/1000)} m`],['Total pierces',String(lay.set.pierce*lay.n)]);
+  if(k>0)rows.push(['Kerf in DXF',`± ${G.fmt(k/2)} mm`]);
+  $('info').innerHTML=rows.map(([a,b,big])=>`<div><dt>${esc(a)}</dt><dd${big?' class="big"':''}>${esc(b)}</dd></div>`).join('');
+  $('warn').innerHTML=res.warn.map(w=>`<li>${esc(w)}</li>`).join('');
+  try{localStorage.setItem(KEY,JSON.stringify({shape:S.shape,v:S.v,view:S.view}))}catch(e){}
+}
+function selectShape(k){S.shape=k;document.querySelectorAll('#chips [data-shape]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===k));renderCtl('s');update()}
+
+/* ---- events ---- */
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset?.k;if(!k||t.type==='checkbox')return;
+  const p=listOf(k).find(q=>q.id===t.dataset.id);if(!p)return;
+  const v=parseFloat(t.value);if(!isFinite(v))return;
+  if(t.type==='range'){const nb=$(t.id.slice(0,-2));if(nb)nb.value=v;setVal(k,p.id,v)}
+  else{if(v<p.min||v>p.max)return;const r=$(t.id+'-r');if(r)r.value=v;setVal(k,p.id,v)}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,k=t.dataset?.k;if(!k)return;const p=listOf(k).find(q=>q.id===t.dataset.id);if(!p)return;
+  if(t.type==='checkbox'){setVal(k,p.id,t.checked);return}
+  if(t.type==='number'){let v=parseFloat(t.value);if(!isFinite(v))v=values(k)[p.id];v=Math.min(Math.max(v,p.min),p.max);if(p.step>=1)v=Math.round(v);t.value=v;const r=$(t.id+'-r');if(r)r.value=v;setVal(k,p.id,v)}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.shape){selectShape(b.dataset.shape);return}
+  if(b.dataset.goto){$(b.dataset.goto).scrollIntoView({behavior:'smooth'});$('rq-shape').focus({preventScroll:true});return}
+  if(b.dataset.view){S.view=b.dataset.view;draw();return}
+  if(b.dataset.k&&b.dataset.v!=null){setVal(b.dataset.k,b.dataset.id,b.dataset.v);return}
+});
+
+/* ---- DXF out ---- */
+const status=m=>{$('status').textContent=m};
+function fileBase(){return'iMake_'+G.SH[S.shape].file(values('s')).replace(/[^\w.-]+/g,'_')+(lay.n>1?`_x${lay.n}`:'')}
+let crcT;function crc32(u){crcT??=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0});let c=0xFFFFFFFF;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(name,text){
+  const enc=new TextEncoder(),nm=enc.encode(name),data=enc.encode(text),crc=crc32(data),now=new Date();
+  const dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xffff,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xffff;
+  const loc=new DataView(new ArrayBuffer(30)),cen=new DataView(new ArrayBuffer(46)),end=new DataView(new ArrayBuffer(22));
+  [[0,0x04034b50,4],[4,20,2],[6,0,2],[8,0,2],[10,dt,2],[12,dd,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?loc.setUint32(o,v,true):loc.setUint16(o,v,true));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0,2],[10,0,2],[12,dt,2],[14,dd,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,0,4]].forEach(([o,v,s])=>s===4?cen.setUint32(o,v,true):cen.setUint16(o,v,true));
+  const cOff=30+nm.length+data.length,cLen=46+nm.length;
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,cLen,4],[16,cOff,4],[20,0,2]].forEach(([o,v,s])=>s===4?end.setUint32(o,v,true):end.setUint16(o,v,true));
+  return new Blob([loc,nm,data,cen,nm,end],{type:'application/zip'});
+}
+$('dl').addEventListener('click',async()=>{
+  const name=fileBase()+'.dxf',text=G.dxf(lay.cut);
+  if(DL){
+    try{await DL.save({filename:fileBase()+'.zip',data:zip(name,text)});status(`Saved ${fileBase()}.zip — the DXF is inside.`)}
+    catch(e){const c=e?.code;status(c==='declined'?'Download cancelled.':c==='host_unavailable'?'This app cannot save files. Open the page in a browser, or use Copy DXF text.':'Download is not available here. Use Copy DXF text and save it as a .dxf file.')}
+    return;
+  }
+  if(inClaude){status('Download is not available in this view. Use Copy DXF text, paste it into a text file and save it with a .dxf ending.');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/dxf'}));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);status(`Downloaded ${name}`);
+});
+$('cp').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(G.dxf(lay.cut));status('DXF copied. Paste it into a text file and save it as '+fileBase()+'.dxf')}
+  catch(e){status('Copy was blocked by the browser.')}
+});
+
+/* ---- shape requests ---- */
+const RQ=['shape','dims','desc','name','contact'];
+const rqMsg=(t,link)=>{const el=$('rqmsg');el.textContent=t;if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent=' Open the request form';el.append(a)}};
+$('rq').addEventListener('input',e=>{const id=e.target.id?.slice(3);if(RQ.includes(id))S.req[id]=e.target.value});
+$('rq').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const r={};for(const k of RQ)r[k]=$('rq-'+k).value.trim();
+  if(!r.shape&&!r.desc){rqMsg('Add a shape name or a description first.');return}
+  if(!r.contact){rqMsg('Add a phone number or email so we can reply.');$('rq-contact').focus();return}
+  r.at=new Date().toString();r.page=location.href.slice(0,200);r.from=S.shape;
+  rqMsg('Sending…');let ok=false;
+  if(SHEET_URL){try{await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(r)});ok=true}catch(err){}}
+  if(!ok&&DB){try{await DB.doc('requests/r'+Date.now()+Math.random().toString(36).slice(2,6)).set(r);ok=true;loadSaved()}catch(err){}}
+  if(ok){$('rq').reset();S.req={};rqMsg('Thanks — your request has been sent to iMake.');return}
+  if(SHEET_URL)rqMsg('Could not send from this page.',SHEET_URL+'?shape='+encodeURIComponent(r.shape)+'&dims='+encodeURIComponent(r.dims)+'&desc='+encodeURIComponent(r.desc.slice(0,800)));
+  else rqMsg('Could not send from this page. Please email your request to info@imake.in.');
+});
+async function loadSaved(){
+  if(!DB)return;
+  try{const snap=await DB.collection('requests').get(),L=snap.docs.map(d=>d.data()).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+    const el=$('saved');if(!L.length){el.hidden=true;return}
+    el.hidden=false;el.querySelector('summary').textContent=`Requests saved on this page (${L.length})`;
+    el.querySelector('ul').innerHTML=L.slice(0,100).map(x=>`<li><b>${esc(x.shape||'(no name)')}</b> — ${esc(x.desc||'')} ${x.dims?'· sizes: '+esc(x.dims):''} · ${esc(x.name||'')} ${esc(x.contact||'')} · ${esc((x.at||'').slice(0,21))}</li>`).join('');
+  }catch(err){}
+}
+
+/* ---- start ---- */
+function start(d){
+  if(d&&d.shape&&G.SH[d.shape])S={...S,...d};
+  else try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&G.SH[s.shape])S={...S,shape:s.shape,v:s.v||{},view:s.view||'part'}}catch(e){}
+  S.req=S.req||{};
+  for(const k of RQ)if(S.req[k])$('rq-'+k).value=S.req[k];
+  chips();renderCtl('s');renderCtl('o');update();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+if(window.claude?.use){
+  window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{});
+  window.claude.use('db').then(x=>{DB=x;loadSaved()}).catch(()=>{});
+}
+}
+</script>
+</body></html>
