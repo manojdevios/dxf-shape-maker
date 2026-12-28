@@ -23,19 +23,32 @@ header{background:var(--g);color:#fff}
 header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:22px;padding-bottom:18px}
 header h1{font-size:clamp(32px,5vw,48px)}
 header p{margin:6px 0 0;font-size:16px;opacity:.92}
-header .by{font-size:14px;opacity:.9}
+header .by{font-size:14px;opacity:.9;display:flex;flex-direction:column;align-items:end;gap:10px}
+header .hl{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1.5px solid #fff;border-radius:10px;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+header .hl:hover{background:rgba(255,255,255,.14)}
+body.help #tool{display:none}#help{display:none}body.help #help{display:block}
+@media(max-width:600px){header .by{align-items:start}}
 </style>
-<header><div class="wrap"><div><h1>DXF shape maker</h1><p>Pick a shape, set the sizes, download a laser-ready DXF.</p></div><div class="by">iMake · Hyderabad</div></div></header>
+<header><div class="wrap"><div><h1>DXF shape maker</h1><p>Pick a shape, set the sizes, download a laser-ready DXF.</p></div><div class="by"><a class="hl" id="helplink" href="#help">How to use</a><span>iMake · Hyderabad</span></div></div></header>
 
 <style>
 nav.shapes{border-bottom:1px solid var(--line);background:var(--bg)}
-nav.shapes .scroll{display:flex;gap:8px;padding:12px 0}
+nav.shapes .cw{position:relative}
+nav.shapes .scroll{display:flex;gap:8px;padding:12px 0;scrollbar-width:none;scroll-behavior:smooth}
+nav.shapes .scroll::-webkit-scrollbar{display:none}
+nav.shapes .arr{position:absolute;top:0;bottom:0;width:64px;display:flex;align-items:center;border:0;padding:0;cursor:pointer;color:var(--gd);z-index:1}
+nav.shapes .arr[hidden]{display:none}
+nav.shapes .arr.l{left:-4px;justify-content:start;background:linear-gradient(to right,var(--bg) 45%,transparent)}
+nav.shapes .arr.r{right:-4px;justify-content:end;background:linear-gradient(to left,var(--bg) 45%,transparent)}
+nav.shapes .arr span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+nav.shapes .arr svg{width:20px;height:20px}
 nav.shapes button{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:15px;white-space:nowrap}
 nav.shapes button svg{width:34px;height:34px;flex:none}
 nav.shapes button[aria-pressed=true]{border-color:var(--g);background:var(--mist);box-shadow:inset 0 0 0 1px var(--g)}
 nav.shapes button.req{border-style:dashed}
 </style>
-<nav class="shapes" aria-label="Shapes"><div class="wrap"><div class="scroll" id="chips"></div></div></nav>
+<div id="tool">
+<nav class="shapes" aria-label="Shapes"><div class="wrap"><div class="cw"><button type="button" class="arr l" id="arrl" aria-label="Previous shapes" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><div class="scroll" id="chips"></div><button type="button" class="arr r" id="arrr" aria-label="More shapes" hidden><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button></div></div></nav>
 
 <style>
 main.wrap{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:32px;align-items:start}
@@ -103,6 +116,86 @@ aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
   <ul id="warn"></ul>
 </section>
 </main>
+</div>
+<style>
+#help .wrap{padding-top:28px;padding-bottom:40px}
+#help .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:8px}
+#help h2{font-size:clamp(32px,5vw,44px)}
+#help h3{font-size:22px;margin:30px 0 10px}
+#help p,#help li{max-width:70ch}
+#help .back{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--g);color:#fff;text-decoration:none;font-weight:600}
+#help .steps{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+#help .steps li{background:var(--mist);border-radius:12px;padding:16px 18px;max-width:none}
+#help .steps b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;font-size:19px;margin-bottom:4px}
+#help .steps i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--g);color:#fff;font-size:15px;font-weight:600;margin-right:8px}
+#help dl{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 20px;margin:0}
+#help dt{font-weight:600}#help dd{margin:0;max-width:70ch}
+@media(max-width:600px){#help dl{grid-template-columns:minmax(0,1fr)}#help dd{margin-bottom:8px}}
+#help .tip{border-left:3px solid var(--g);background:var(--card);padding:10px 14px;border-radius:0 8px 8px 0}
+#help .scroll{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+#help .scroll a{color:var(--gd);font-weight:500;padding:6px 0;margin-right:12px}
+</style>
+<section id="help" aria-labelledby="help-h"><div class="wrap">
+  <div class="top"><h2 id="help-h">How to use the DXF shape maker</h2><a class="back" href="#tool">Back to the tool</a></div>
+  <p>Make a laser-ready DXF in four steps. Nothing is uploaded: everything runs in your browser.</p>
+  <ol class="steps">
+    <li><b><i>1</i>Pick a shape</b>Tap a shape in the row at the top. Use the arrows at either end to see more shapes.</li>
+    <li><b><i>2</i>Set the sizes</b>Drag a slider, or type a number in the box next to it. All sizes are in millimetres.</li>
+    <li><b><i>3</i>Check the preview</b>The drawing updates as you go, with the overall width and height. Read any orange warnings below it.</li>
+    <li><b><i>4</i>Download</b>Press <b style="display:inline;font:inherit;font-weight:600">Download DXF</b> and open the file in RDWorks or your CAD/CAM software.</li>
+  </ol>
+
+  <div class="scroll"><a href="#h-preview">Preview and numbers</a><a href="#h-output">Output options</a><a href="#h-gears">Gears</a><a href="#h-holes">Plates and hole patterns</a><a href="#h-open">Opening the DXF</a><a href="#h-request">New shapes</a></div>
+
+  <h3 id="h-preview">Preview and numbers</h3>
+  <dl>
+    <dt>Part / Sheet</dt><dd><b>Part</b> shows one part at its design size. <b>Sheet</b> shows exactly what goes into the DXF, including all copies and the gap between them.</dd>
+    <dt>Gear pairs</dt><dd>A gear and its mating gear are shown meshed so you can see them work together. In the DXF they are placed apart so they cut as separate parts.</dd>
+    <dt>Cut length and pierces</dt><dd>Total length of all cut lines and the number of separate outlines (each one is a pierce). Useful for estimating cutting time.</dd>
+    <dt>Warnings</dt><dd>Orange notes flag holes too close to an edge (under 1 mm of material), holes that overlap, weak or pointed gear teeth and similar problems. The DXF still downloads, but fix them before cutting.</dd>
+    <dt>Typing values</dt><dd>A typed number outside a slider's range is ignored while you type and pulled back into range when you leave the box.</dd>
+  </dl>
+
+  <h3 id="h-output">Output options</h3>
+  <dl>
+    <dt>Kerf compensation</dt><dd>The laser burns away a thin line of material (the kerf), so parts come out slightly small and holes slightly big. Turn this on and enter your kerf width: outer edges grow and holes shrink by half of it. The preview stays at design size; only the DXF changes.</dd>
+    <dt>Measuring your kerf</dt><dd>Cut a 20 mm square in your material, measure it, and subtract from 20. For example, a 19.85 mm square means a 0.15 mm kerf. Leave it off if your laser software already offsets for kerf.</dd>
+    <dt>Copies</dt><dd>Puts several identical parts in one DXF, in rows. Set how many per row and the gap between parts.</dd>
+  </dl>
+
+  <h3 id="h-gears">Gears</h3>
+  <dl>
+    <dt>Module</dt><dd>Tooth size. Pitch diameter = module × teeth. Gears only mesh if they have the same module and pressure angle.</dd>
+    <dt>Pressure angle</dt><dd>20° is the modern standard and gives stronger teeth. Use 14.5° only to match older gears.</dd>
+    <dt>Backlash</dt><dd>Extra clearance between meshing teeth. 0.1–0.2 mm suits most laser-cut gears; raise it if gears bind.</dd>
+    <dt>Teeth count</dt><dd>Below 13 teeth the tool warns you, because small gears are weak and can jam.</dd>
+    <dt>Bore</dt><dd>Round hole, round hole with a keyway, or a D-flat for motor shafts. Lightening holes remove material in a ring to save weight.</dd>
+    <dt>Mating gear</dt><dd>Adds a second gear for a set ratio. The centre distance shows where to put the two shafts.</dd>
+    <dt>Elliptical gear on the foci</dt><dd>Makes two identical gears that turn on their focus points and stay meshed, giving a speed that rises and falls each turn. Mount the shafts at the centre distance shown. The tooth count must be odd, so the tool adjusts it if needed.</dd>
+    <dt>Elliptical gear on the centre</dt><dd>A single gear turning on its centre. It won't mesh with a copy of itself on fixed shafts, so use it as a cam or with a sprung partner.</dd>
+  </dl>
+  <p class="tip">Gears were checked in a turning simulation for clean meshing. Always cut a test pair in your material before a full run.</p>
+
+  <h3 id="h-holes">Plates and hole patterns</h3>
+  <dl>
+    <dt>Grid</dt><dd>Rows × columns of holes, spaced evenly between the edge margins you set.</dd>
+    <dt>Around the edge</dt><dd>Holes along all four sides at your margin. The spacing is adjusted slightly so a hole lands on every corner.</dd>
+    <dt>Bolt circle (PCD)</dt><dd>Holes evenly spaced on a circle. Set the circle diameter, the number of holes and the angle of the first hole (0° points right).</dd>
+    <dt>Slots</dt><dd>Choose Slot as the hole type. The width is the hole diameter box, and the length is the overall length end to end.</dd>
+    <dt>Hole size</dt><dd>Keep holes at least as wide as the material is thick; smaller holes may not cut cleanly.</dd>
+  </dl>
+
+  <h3 id="h-open">Opening the DXF</h3>
+  <dl>
+    <dt>Format</dt><dd>DXF R12 in millimetres. Every line is on one layer called CUT, and circles and arcs stay as true curves.</dd>
+    <dt>RDWorks</dt><dd>File → Import, pick the DXF, then check the size reads in mm. Give the CUT layer your cutting speed and power.</dd>
+    <dt>Inside Claude</dt><dd>When this tool is opened inside the Claude app, Download gives a .zip with the DXF inside. If download isn't available, use Copy DXF text, paste it into a plain-text file and save it with a .dxf ending.</dd>
+  </dl>
+
+  <h3 id="h-request">Need a shape that isn't here?</h3>
+  <p>Use the <a href="#request" style="color:var(--gd)">request form</a> at the bottom of the page. Tell us the shape and which sizes should be adjustable, and leave a phone number or email so we can reply. For cutting quotes, email info@imake.in.</p>
+  <p><a class="back" href="#tool">Back to the tool</a></p>
+</div></section>
 
 <style>
 #request{background:var(--mist);border-top:1px solid var(--line)}
@@ -531,7 +624,7 @@ return{SH,layout,dxf,bbox,entPts,arc,fmt,mm};
 <script>
 {
 /* Paste the Google Apps Script web app URL here once it is deployed (see dxf-shapes/RequestSheet.gs). */
-const SHEET_URL='';
+const SHEET_URL='https://script.google.com/macros/s/AKfycbz9SreQw3X3PuAx46eR6hErD1e0pQyH6aHQUs-kLKt1zi5cEMiOSCJRgGGlfa2c9YMg/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='imake-dxf-v1',ORDER=['spur','ell','rch','plus','rmh','cch','cmh'];
@@ -696,6 +789,18 @@ async function loadSaved(){
   }catch(err){}
 }
 
+/* ---- shape list arrows ---- */
+const sc=$('chips');
+function arrows(){const m=sc.scrollWidth-sc.clientWidth;$('arrl').hidden=sc.scrollLeft<=4;$('arrr').hidden=sc.scrollLeft>=m-4}
+sc.addEventListener('scroll',arrows,{passive:true});
+const chipRO=new ResizeObserver(arrows);chipRO.observe(sc);
+$('arrl').addEventListener('click',()=>sc.scrollBy({left:-sc.clientWidth*0.7}));
+$('arrr').addEventListener('click',()=>sc.scrollBy({left:sc.clientWidth*0.7}));
+
+/* ---- help page (#help and its #h- sections) ---- */
+function route(){const h=location.hash,on=h==='#help'||h.startsWith('#h-');const was=document.body.classList.contains('help');document.body.classList.toggle('help',on);if(on&&h==='#help')scrollTo(0,0);if(on&&h!=='#help')$(h.slice(1))?.scrollIntoView();if(!on){arrows();if(was&&h==='#tool')scrollTo(0,0)}}
+addEventListener('hashchange',route);
+
 /* ---- start ---- */
 function start(d){
   if(d&&d.shape&&G.SH[d.shape])S={...S,...d};
@@ -707,6 +812,7 @@ function start(d){
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S);
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+route();arrows();
 if(window.claude?.use){
   window.claude.use('downloads').then(x=>{DL=x}).catch(()=>{});
   window.claude.use('db').then(x=>{DB=x;loadSaved()}).catch(()=>{});
