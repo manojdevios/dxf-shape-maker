@@ -26,10 +26,11 @@ header p{margin:6px 0 0;font-size:16px;opacity:.92}
 header .by{font-size:14px;opacity:.9;display:flex;flex-direction:column;align-items:end;gap:10px}
 header .hl{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1.5px solid #fff;border-radius:10px;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
 header .hl:hover{background:rgba(255,255,255,.14)}
+header .site{color:#fff;text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
 body.help #tool{display:none}#help{display:none}body.help #help{display:block}
 @media(max-width:600px){header .by{align-items:start}}
 </style>
-<header><div class="wrap"><div><h1>DXF shape maker</h1><p>Pick a shape, set the sizes, download a laser-ready DXF.</p></div><div class="by"><a class="hl" id="helplink" href="#help">How to use</a><span>iMake · Hyderabad</span></div></div></header>
+<header><div class="wrap"><div><h1>DXF shape maker</h1><p>Pick a shape, set the sizes, download a laser-ready DXF.</p></div><div class="by"><a class="hl" id="helplink" href="#help">How to use</a><a class="site" href="https://www.imake.in/?utm_source=dxf-shape-maker&amp;utm_medium=tool" target="_blank" rel="noopener">by iMake · www.imake.in</a></div></div></header>
 
 <style>
 nav.shapes{border-bottom:1px solid var(--line);background:var(--bg)}
@@ -96,9 +97,11 @@ aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
 .btn{min-height:48px;padding:10px 20px;border-radius:10px;border:1px solid var(--g);background:var(--g);color:#fff;font-weight:600;cursor:pointer;font-size:16px}
 .btn.alt{background:transparent;color:var(--gd)}
+.btn.quote{background:var(--ink);border-color:var(--ink);color:var(--bg);text-decoration:none;display:inline-flex;align-items:center}
+.qnote{font-size:13px;color:var(--mut);margin:0 0 8px}
 #status{min-height:22px;font-size:14px;color:var(--mut);margin:0 0 10px}
-.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
-.info div{background:var(--bg);padding:10px 14px}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
+.info div{background:var(--bg);padding:10px 14px;box-shadow:0 0 0 .5px var(--line)}
 .info dt{font-size:13px;color:var(--mut)}
 .info dd{margin:2px 0 0;font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:500}
 .info dd.big{color:var(--gd)}
@@ -110,7 +113,8 @@ aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
     <svg id="pv" role="img" aria-label="Shape preview"></svg>
     <div class="pvbar"><div class="seg" id="viewseg"><button type="button" data-view="part" aria-pressed="true">Part</button><button type="button" data-view="sheet" aria-pressed="false">Sheet</button></div><span class="tag" id="pvtag"></span></div>
   </div>
-  <div class="acts"><button class="btn" id="dl" type="button">Download DXF</button><button class="btn alt" id="cp" type="button">Copy DXF text</button></div>
+  <div class="acts"><button class="btn" id="dl" type="button">Download DXF</button><button class="btn alt" id="cp" type="button">Copy DXF text</button><a class="btn quote" href="https://www.imake.in/rfq.html?utm_source=dxf-shape-maker&amp;utm_medium=tool" target="_blank" rel="noopener">Get this cut by iMake</a></div>
+  <p class="qnote">Laser cutting in metal, acrylic and wood at iMake, Hyderabad. Attach your DXF to the quote form.</p>
   <p id="status" role="status"></p>
   <dl class="info" id="info"></dl>
   <ul id="warn"></ul>
@@ -182,6 +186,7 @@ aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
     <dt>Around the edge</dt><dd>Holes along all four sides at your margin. The spacing is adjusted slightly so a hole lands on every corner.</dd>
     <dt>Bolt circle (PCD)</dt><dd>Holes evenly spaced on a circle. Set the circle diameter, the number of holes and the angle of the first hole (0° points right).</dd>
     <dt>Slots</dt><dd>Choose Slot as the hole type. The width is the hole diameter box, and the length is the overall length end to end.</dd>
+    <dt>Oval with rectangular cutout</dt><dd>The oval and the cutout have their own sizes, so changing one never moves the other. Offset X and Y move the cutout from the centre (right and up are positive), and the angle turns it. The narrowest wall shows how much material is left between cutout and edge.</dd>
     <dt>Hole size</dt><dd>Keep holes at least as wide as the material is thick; smaller holes may not cut cleanly.</dd>
   </dl>
 
@@ -193,7 +198,8 @@ aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
   </dl>
 
   <h3 id="h-request">Need a shape that isn't here?</h3>
-  <p>Use the <a href="#request" style="color:var(--gd)">request form</a> at the bottom of the page. Tell us the shape and which sizes should be adjustable, and leave a phone number or email so we can reply. For cutting quotes, email info@imake.in.</p>
+  <p>Use the <a href="#request" style="color:var(--gd)">request form</a> at the bottom of the page. Tell us the shape and which sizes should be adjustable, and leave a phone number or email so we can reply. For cutting quotes, use the <b>Get this cut by iMake</b> button or <a href="https://www.imake.in/rfq.html?utm_source=dxf-shape-maker&amp;utm_medium=tool" target="_blank" rel="noopener" style="color:var(--gd)">request a quote on imake.in</a>.</p>
+  <p>iMake does laser cutting, CNC machining and 3D printing in Hyderabad. See everything we make at <a href="https://www.imake.in/?utm_source=dxf-shape-maker&amp;utm_medium=tool" target="_blank" rel="noopener" style="color:var(--gd)">www.imake.in</a>.</p>
   <p><a class="back" href="#tool">Back to the tool</a></p>
 </div></section>
 
@@ -215,6 +221,7 @@ aside h2.o{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
 #saved summary{cursor:pointer;font-weight:500;min-height:32px}
 #saved li{margin:6px 0;font-size:15px}
 footer{font-size:14px;color:var(--mut)}
+footer a{color:var(--gd);display:inline-block;padding:6px 0}
 footer .wrap{padding-top:18px;padding-bottom:24px}
 </style>
 <section id="request"><div class="wrap">
@@ -229,7 +236,7 @@ footer .wrap{padding-top:18px;padding-bottom:24px}
     <details id="saved" hidden><summary></summary><ul></ul></details>
   </form>
 </div></section>
-<footer><div class="wrap">iMake · Hardware Park Phase 2, Hyderabad · www.imake.in · info@imake.in</div></footer>
+<footer><div class="wrap">iMake · Hardware Park Phase 2, Hyderabad · <a href="https://www.imake.in/?utm_source=dxf-shape-maker&amp;utm_medium=tool" target="_blank" rel="noopener">www.imake.in</a> · <a href="https://www.imake.in/rfq.html?utm_source=dxf-shape-maker&amp;utm_medium=tool" target="_blank" rel="noopener">Request a quote</a> · <a href="mailto:info@imake.in">info@imake.in</a> · <a href="tel:+914024020402">+91-40-24020402</a></div></footer>
 
 <script id="geo">
 const G=(()=>{
@@ -542,6 +549,32 @@ rmh:{name:'Plate with hole pattern',
     if(p.pat==='edge'){const a=p.w-2*p.mg,b=p.h-2*p.mg;I.push(['Hole pitch',`${fmt(a/max(1,Math.round(a/p.ep)))} × ${fmt(b/max(1,Math.round(b/p.ep)))}`])}
     return{parts:[{items,prev:[0,0],cut:[0,0]}],info:I,warn:W};
   }},
+erc:{name:'Oval with rectangular cutout',
+  params:[
+    {id:'ew',label:'Oval width',min:5,max:1500,step:0.5,v:100,unit:'mm'},
+    {id:'eh',label:'Oval height',min:5,max:1500,step:0.5,v:75,unit:'mm'},
+    {id:'rw',label:'Cutout width',min:0,max:1500,step:0.5,v:40,unit:'mm',hint:'0 = no cutout'},
+    {id:'rh',label:'Cutout height',min:0,max:1500,step:0.5,v:25,unit:'mm'},
+    {id:'rr',label:'Cutout corner radius',min:0,max:200,step:0.5,v:0,unit:'mm',hint:'0 = sharp corners'},
+    {id:'ox',label:'Cutout offset X',min:-750,max:750,step:0.5,v:0,unit:'mm',hint:'From the centre; + is right'},
+    {id:'oy',label:'Cutout offset Y',min:-750,max:750,step:0.5,v:0,unit:'mm',hint:'From the centre; + is up'},
+    {id:'ra',label:'Cutout angle',min:-180,max:180,step:1,v:0,unit:'°'}],
+  file:p=>`oval_${fmt(p.ew)}x${fmt(p.eh)}_cutout_${fmt(p.rw)}x${fmt(p.rh)}`+(p.ox||p.oy?`_off${fmt(p.ox)}_${fmt(p.oy)}`:'')+(p.ra?`_rot${fmt(p.ra)}`:''),
+  build(p){
+    const W=[],I=[],A=p.ew/2,B=p.eh/2,n=Math.min(1440,Math.max(240,Math.ceil(PI*(A+B)/0.4)));
+    const ell=Array.from({length:n},(_,i)=>[A*cos(TAU*i/n),B*sin(TAU*i/n)]);
+    const items=[{f:poly(ell),h:0}],a=p.ra*PI/180;
+    if(p.rw>0&&p.rh>0){
+      items.push({f:d=>{const e=rrPath(0,0,p.rw+2*d,p.rh+2*d,p.rr>0.005?p.rr+d:0);return{p:e.p.map(([x,y,b])=>{const q=rot(x,y,a);return[q[0]+p.ox,q[1]+p.oy,b]})}},h:1});
+      const cp=entPts(items[1].f(0),12),pts=[];cp.forEach((q,i)=>{const r=cp[(i+1)%cp.length];for(let j=0;j<16;j++)pts.push([q[0]+(r[0]-q[0])*j/16,q[1]+(r[1]-q[1])*j/16])});let wall=1e9,out=false;
+      for(const q of pts){if((q[0]/A)**2+(q[1]/B)**2>=1)out=true;for(const e of ell){const dd=hypot(q[0]-e[0],q[1]-e[1]);if(dd<wall)wall=dd}}
+      if(out){W.push('The cutout goes past the edge of the oval.');I.push(['Narrowest wall','—'])}
+      else{I.push(['Narrowest wall',mm(wall)]);if(wall<1)W.push('The wall between the cutout and the edge is under 1 mm.')}
+      I.push(['Cutout centre',`${fmt(p.ox)}, ${fmt(p.oy)}`]);
+    }
+    I.push(['Oval perimeter',mm(PI*(3*(A+B)-sqrt((3*A+B)*(A+3*B))))]);
+    return{parts:[{items,prev:[0,0],cut:[0,0]}],info:I,warn:W};
+  }},
 cch:{name:'Washer / disc',
   params:[
     {id:'od',label:'Outer Ø',min:2,max:1500,step:0.1,v:60,unit:'mm'},
@@ -627,7 +660,7 @@ return{SH,layout,dxf,bbox,entPts,arc,fmt,mm};
 const SHEET_URL='https://script.google.com/macros/s/AKfycbz9SreQw3X3PuAx46eR6hErD1e0pQyH6aHQUs-kLKt1zi5cEMiOSCJRgGGlfa2c9YMg/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='imake-dxf-v1',ORDER=['spur','ell','rch','plus','rmh','cch','cmh'];
+const KEY='imake-dxf-v1',ORDER=['spur','ell','rch','plus','rmh','erc','cch','cmh'];
 const OUT=[
   {id:'kon',label:'Kerf compensation',type:'check',v:false},
   {id:'kv',label:'Kerf width',min:0,max:1,step:0.01,v:0.1,unit:'mm',show:o=>o.kon,hint:'Outer edges grow and holes shrink by half this'},
